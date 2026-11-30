@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -46,25 +46,27 @@ def test_health_returns_unavailable_when_database_is_down(
     assert response.json() == {"detail": "Database unavailable"}
 
 
-def test_database_settings_require_all_credentials() -> None:
+def test_database_settings_require_all_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    for variable in ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
+        monkeypatch.delenv(variable, raising=False)
+
     with pytest.raises(ValidationError):
-        Settings.model_validate({})
+        Settings(_env_file=None)
     with pytest.raises(ValidationError):
-        Settings.model_validate(
-            {
-                "postgres_db": "",
-                "postgres_user": "app",
-                "postgres_password": "",
-            }
+        Settings(
+            _env_file=None,
+            postgres_db="",
+            postgres_user="app",
+            postgres_password=SecretStr(""),
         )
 
+
 def test_database_password_is_encoded_in_connection_url() -> None:
-    settings = Settings.model_validate(
-        {
-            "postgres_db": "app",
-            "postgres_user": "app",
-            "postgres_password": "not/a-real-password",
-        }
+    settings = Settings(
+        _env_file=None,
+        postgres_db="app",
+        postgres_user="app",
+        postgres_password=SecretStr("not/a-real-password"),
     )
 
     assert settings.database_url.render_as_string(hide_password=False) == (
