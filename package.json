@@ -1,0 +1,20 @@
+{
+  "name": "one-person-ai-company",
+  "private": true,
+  "packageManager": "npm@11.11.0",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@one-person-ai-company/web",
+    "build:web": "npm run build --workspace=@one-person-ai-company/web",
+    "lint:web": "npm run lint --workspace=@one-person-ai-company/web",
+    "typecheck:web": "npm run typecheck --workspace=@one-person-ai-company/web",
+    "typecheck:api": "python -m uv run --project apps/api --group dev mypy --config-file apps/api/pyproject.toml apps/api",
+    "lint:api": "python -m uv run --project apps/api --group dev ruff check apps/api",
+    "test:api": "python -m uv run --project apps/api --group dev pytest apps/api/tests"
+  }
+}

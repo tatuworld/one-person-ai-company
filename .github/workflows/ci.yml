@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_DB: ci
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.14.1
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.15.2
+
+      - name: Pin npm version
+        run: npm install --global npm@11.11.0
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install uv==0.13.10
+          python -m uv sync --frozen --project apps/api --group dev
+
+      - name: Lint
+        run: |
+          npm run lint:web
+          npm run lint:api
+
+      - name: Typecheck
+        run: |
+          npm run typecheck:web
+          npm run typecheck:api
+
+      - name: Test API
+        run: npm run test:api
+
+      - name: Validate migrations
+        run: python -m uv run --project apps/api alembic -c apps/api/alembic.ini upgrade head --sql
+
+      - name: Build web
+        run: npm run build:web
