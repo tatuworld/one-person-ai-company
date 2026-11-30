@@ -5,8 +5,9 @@
 
 ## Context
 
-The project requires CI for lint, typechecking, tests, and the web build. No CI
-provider or remote repository had been configured.
+The project requires CI for lint, typechecking, tests, migration validation,
+and the web build. The Owner selected GitHub Actions and provided the GitHub
+repository remote.
 
 ## Decision
 
@@ -18,6 +19,7 @@ access external integrations.
 ## Consequences
 
 - The workflow is stored at `.github/workflows/ci.yml`.
-- A GitHub remote and a push or pull request are required to execute it remotely.
-- No remote was provided for this phase, so the repository remains local-only.
+- The repository remote is `origin`; pushes and pull requests trigger CI.
+- The initial CI run exposed a test coupled to runner environment variables; a
+  follow-up commit isolated the test, after which CI passed.
 - No credentials or repository secrets are required by the current checks.

@@ -47,7 +47,7 @@ def test_health_returns_unavailable_when_database_is_down(
 
 
 def test_database_settings_require_all_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
-    for variable in ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
+    for variable in ("DATABASE_URL", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
         monkeypatch.delenv(variable, raising=False)
 
     with pytest.raises(ValidationError):
@@ -69,6 +69,15 @@ def test_database_password_is_encoded_in_connection_url() -> None:
         postgres_password=SecretStr("not/a-real-password"),
     )
 
-    assert settings.database_url.render_as_string(hide_password=False) == (
+    assert settings.sqlalchemy_url.render_as_string(hide_password=False) == (
         "postgresql+psycopg://app:not%2Fa-real-password@localhost:5432/app"
     )
+
+
+def test_database_url_uses_psycopg_driver() -> None:
+    settings = Settings(
+        _env_file=None,
+        database_url=SecretStr("postgresql://app:local-only@localhost:5432/app"),
+    )
+
+    assert settings.sqlalchemy_url.drivername == "postgresql+psycopg"

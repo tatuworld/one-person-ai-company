@@ -35,8 +35,8 @@ EPIC 04 é uma barreira de segurança: nenhum fluxo de execução pode ser dispo
 ## Progresso
 
 - **S1-01.1 — CONCLUÍDA:** scaffolds Next.js/FastAPI, manifests e lockfiles; lint, typecheck, build e teste de health verificados.
-- **S1-01.2 — IMPLEMENTADA/PENDENTE VALIDAÇÃO DE CONTAINERS:** configuração obrigatória, readiness real da API, migrations Alembic e Compose foram preparados; Docker não está disponível para validar builds e execução.
-- **S1-01.3 — CONFIGURADA/PENDENTE EXECUÇÃO REMOTA:** workflow GitHub Actions inclui lint, typecheck, testes, build e validação offline de migrations; não foi fornecido remote GitHub.
+- **S1-01.2 — CONCLUÍDA:** `.env` local validado sem exposição de segredos; API ligada ao PostgreSQL Windows, healthcheck HTTP 200; Compose mantido como artefacto, sem execução local conforme decisão do Owner.
+- **S1-01.3 — CONCLUÍDA:** documentação Windows e GitHub Actions publicados; CI verde após correção de um teste dependente do ambiente.
 
 ## EPIC 01 — Fundação do projeto
 

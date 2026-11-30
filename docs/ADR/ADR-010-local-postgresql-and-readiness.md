@@ -11,11 +11,11 @@ checks that distinguish an available API process from an available database.
 
 ## Decision
 
-- Use PostgreSQL 18 for local development. Docker Compose provides the default
-  local instance, bound only to `127.0.0.1`; a native Windows PostgreSQL
-  installation can also be used when running the applications directly.
-- Read database credentials and connection settings from environment variables
-  or the repository-root `.env` file. Treat passwords as secret values.
+- Use the native PostgreSQL service on Windows for local development. Do not
+  run Docker Compose locally on Windows, to preserve available RAM; retain
+  `docker-compose.yml` as an architecture and CI artifact.
+- Read database credentials from `DATABASE_URL` or the `POSTGRES_*` variables
+  in the repository-root `.env` file. Treat passwords as secret values.
 - Use SQLAlchemy with the psycopg driver and prepare Alembic migrations under
   `infra/migrations`; do not create business tables in the foundation phase.
 - Make `/health` verify a database query and return HTTP 503 when the database
@@ -23,9 +23,8 @@ checks that distinguish an available API process from an available database.
 
 ## Consequences
 
-- Docker Compose is the documented one-command local stack; Docker Desktop is
-  required to validate and run it.
-- The API cannot start without required PostgreSQL settings.
-- The Compose health dependency prevents the API container from starting before
-  PostgreSQL is ready.
-- No PostgreSQL server or Docker runtime is bundled with the repository.
+- PostgreSQL must be installed and running on the Windows host, with a
+  provisioned database and credentials.
+- The API cannot start without valid database configuration; `/health` performs
+  a database query and returns HTTP 503 when the database is unavailable.
+- Compose configuration is not part of local Windows startup validation.

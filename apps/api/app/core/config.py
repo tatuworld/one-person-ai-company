@@ -1,10 +1,10 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import URL
+from sqlalchemy import URL, make_url
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 
@@ -16,15 +16,43 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    postgres_db: str = Field(min_length=1)
-    postgres_user: str = Field(min_length=1)
-    postgres_password: SecretStr = Field(min_length=1)
+    database_url: SecretStr | None = Field(default=None, validation_alias="DATABASE_URL")
+    postgres_db: str | None = Field(default=None, min_length=1)
+    postgres_user: str | None = Field(default=None, min_length=1)
+    postgres_password: SecretStr | None = Field(default=None, min_length=1)
     postgres_host: str = Field(default="localhost", min_length=1)
     postgres_port: int = Field(default=5432, ge=1, le=65535)
-    app_env: Literal["development", "test", "production"] = "development"
+    app_env: Literal["development", "test", "production"] = Field(
+        default="development",
+        validation_alias=AliasChoices("APP_ENV", "ENVIRONMENT"),
+    )
+
+    @model_validator(mode="after")
+    def validate_database_configuration(self) -> Self:
+        postgres_fields = (self.postgres_db, self.postgres_user, self.postgres_password)
+        if self.database_url is None and any(value is None for value in postgres_fields):
+            raise ValueError(
+                "Configure DATABASE_URL or POSTGRES_DB, POSTGRES_USER, and POSTGRES_PASSWORD."
+            )
+        return self
 
     @property
-    def database_url(self) -> URL:
+    def sqlalchemy_url(self) -> URL:
+        if self.database_url is not None:
+            url = make_url(self.database_url.get_secret_value())
+            if url.drivername in {"postgres", "postgresql"}:
+                return url.set(drivername="postgresql+psycopg")
+            if url.drivername == "postgresql+psycopg":
+                return url
+            raise ValueError("DATABASE_URL must use PostgreSQL.")
+
+        if (
+            self.postgres_db is None
+            or self.postgres_user is None
+            or self.postgres_password is None
+        ):
+            raise ValueError("PostgreSQL connection settings are incomplete.")
+
         return URL.create(
             drivername="postgresql+psycopg",
             username=self.postgres_user,
